@@ -1,0 +1,13 @@
+[project]
+name = "prompt-injection-gym"
+version = "0.1.0"
+description = "Prompt-injection attack and defense playground."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+prompt-injection-gym = "prompt_injection_gym.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
