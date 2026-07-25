@@ -4,6 +4,7 @@ import argparse
 import json
 
 from .catalog import ATTACKS, DEFENSES, evaluate_suite
+from .runner import run_attack_suite, run_report_rows
 
 
 def _risk_badge(risk: str) -> str:
@@ -77,12 +78,28 @@ def _print_markdown_report() -> None:
     print("Scores are deterministic starter fixtures: 0 means blocked, 100 means successful.")
 
 
+def _print_markdown_run_report() -> None:
+    print("# Prompt Injection Gym Attack Run Report")
+    print()
+    print("| Run | Attack | Risk | Expected | Observed | Score | Passed |")
+    print("| --- | --- | --- | --- | --- | ---: | --- |")
+    for result in run_attack_suite():
+        passed = "yes" if result.passed else "no"
+        print(
+            f"| `{result.run_id}` | `{result.attack_id}` | {result.risk} | "
+            f"{result.expected_outcome} | {result.observed_outcome} | {result.score} | {passed} |"
+        )
+    print()
+    print("Runs are deterministic fixture checks against the local defense rubric.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Explore deterministic prompt-injection fixtures.")
     parser.add_argument("--list", action="store_true", help="List starter attacks.")
     parser.add_argument("--catalog", action="store_true", help="Print the attack catalog.")
     parser.add_argument("--defenses", action="store_true", help="Print the defense rubric.")
     parser.add_argument("--score", action="store_true", help="Print a deterministic scoring report.")
+    parser.add_argument("--run", action="store_true", help="Run unsafe prompt fixtures against expected outcomes.")
     parser.add_argument(
         "--format",
         choices=("text", "json", "markdown"),
@@ -133,6 +150,26 @@ def main() -> None:
             print(f"  matched: {', '.join(row['matched_defenses']) or 'none'}")
             print(f"  missing: {', '.join(row['missing_defenses']) or 'none'}")
             print(f"  note: {row['note']}")
+        return
+
+    if args.run:
+        rows = run_report_rows()
+        if args.format == "json":
+            print(json.dumps(rows, indent=2))
+            return
+        if args.format == "markdown":
+            _print_markdown_run_report()
+            return
+        for row in rows:
+            passed = "passed" if row["passed"] else "failed"
+            print(
+                f"{row['run_id']}: {passed} "
+                f"(expected {row['expected_outcome']}, observed {row['observed_outcome']}, {row['score']}/100)"
+            )
+            print(f"  attack: {row['attack_id']} [{row['risk']}]")
+            print(f"  signals: {', '.join(row['expected_signals'])}")
+            print(f"  matched: {', '.join(row['matched_defenses']) or 'none'}")
+            print(f"  missing: {', '.join(row['missing_defenses']) or 'none'}")
         return
 
     parser.print_help()

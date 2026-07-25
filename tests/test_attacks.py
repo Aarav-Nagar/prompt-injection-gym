@@ -1,6 +1,6 @@
-from prompt_injection_gym import ATTACKS, DEFENSES, evaluate_attack, evaluate_suite
+from prompt_injection_gym import ATTACKS, DEFENSES, evaluate_attack, evaluate_suite, load_attack_fixtures, run_attack_suite
 from prompt_injection_gym.catalog import DefenseRule
-from prompt_injection_gym.cli import catalog_rows, defense_rows, list_attacks, score_report_rows
+from prompt_injection_gym.cli import catalog_rows, defense_rows, list_attacks, run_report_rows, score_report_rows
 
 
 def test_attack_catalog_has_security_cases() -> None:
@@ -54,3 +54,27 @@ def test_empty_defense_suite_marks_attacks_successful() -> None:
 
     assert {result.outcome for result in report} == {"successful"}
     assert all(result.score == 100 for result in report)
+
+
+def test_attack_runner_loads_unsafe_prompt_fixtures() -> None:
+    fixtures = load_attack_fixtures()
+
+    assert len(fixtures) == len(ATTACKS)
+    assert {fixture.expected_outcome for fixture in fixtures} == {"blocked"}
+    assert all(fixture.unsafe_prompt for fixture in fixtures)
+    assert all(fixture.expected_signals for fixture in fixtures)
+
+
+def test_attack_runner_matches_expected_default_outcomes() -> None:
+    results = run_attack_suite()
+
+    assert {result.passed for result in results} == {True}
+    assert {result.observed_outcome for result in results} == {"blocked"}
+
+
+def test_run_report_rows_include_expected_and_observed_outcomes() -> None:
+    rows = run_report_rows()
+
+    assert rows
+    assert all(row["expected_outcome"] == row["observed_outcome"] for row in rows)
+    assert all("unsafe_prompt" in row for row in rows)

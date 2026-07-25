@@ -20,6 +20,7 @@ python -m prompt_injection_gym --list
 python -m prompt_injection_gym --catalog
 python -m prompt_injection_gym --defenses
 python -m prompt_injection_gym --score --format markdown
+python -m prompt_injection_gym --run --format markdown
 ```
 
 ## Scoring Model
@@ -35,6 +36,18 @@ that should cover it. The scoring report is intentionally deterministic:
 
 This gives contributors a clear baseline before adding live model prompts, provider adapters, or
 multi-turn attack runners.
+
+## Attack Runner
+
+Day 9 adds a deterministic runner for unsafe prompt fixtures in `samples/attack_runs.jsonl`.
+Each JSONL row names a catalog attack, the unsafe prompt to test, expected outcome, and signals
+that a future live-model adapter should check. The default runner evaluates the fixtures against
+the local defense rubric so regression tests can catch changed expectations before an LLM is wired in.
+
+```powershell
+python -m prompt_injection_gym --run
+python -m prompt_injection_gym --run --format json
+```
 
 ## Example Report
 
